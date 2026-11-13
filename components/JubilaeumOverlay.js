@@ -1,6 +1,7 @@
 // components/JubilaeumOverlay.js
 // Festliches, animiertes Jubiläums-Overlay – wird NUR im Kiosk-Modus angezeigt.
 import { useMemo } from 'react';
+import { GOLD30_DATA_URI } from './gold30data';
 
 export const JubilaeumOverlay = () => {
   // Zufällige, aber stabile Positionen für die Funkel-Partikel
@@ -43,8 +44,20 @@ export const JubilaeumOverlay = () => {
         <div className="jubi-eyebrow">Rainer Westermann Kantine</div>
 
         <div className="jubi-thirty-wrap">
-          <img src="/jubilaeum-30.png" alt="30 Jahre" className="jubi-thirty" />
-          <div className="jubi-shimmer" />
+          <img src={GOLD30_DATA_URI} alt="" className="jubi-thirty" />
+          <div
+            className="jubi-shimmer"
+            style={{
+              WebkitMaskImage: `url(${GOLD30_DATA_URI})`,
+              maskImage: `url(${GOLD30_DATA_URI})`,
+              WebkitMaskRepeat: 'no-repeat',
+              maskRepeat: 'no-repeat',
+              WebkitMaskPosition: 'center',
+              maskPosition: 'center',
+              WebkitMaskSize: 'contain',
+              maskSize: 'contain'
+            }}
+          />
         </div>
 
         <div className="jubi-headline">30&nbsp;JAHRE</div>
@@ -129,8 +142,6 @@ export const JubilaeumOverlay = () => {
             rgba(255,255,255,0.0) 58%
           );
           mix-blend-mode: screen;
-          -webkit-mask: url('/jubilaeum-30.png') center/contain no-repeat;
-          mask: url('/jubilaeum-30.png') center/contain no-repeat;
           transform: translateX(-60%);
           opacity: 0;
           animation: jubiSweep 4.8s ease-in-out 1.6s infinite both;
