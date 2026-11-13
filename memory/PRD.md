@@ -23,7 +23,7 @@ Next.js-Monolith-Anwendung für die Verwaltung und Anzeige eines Wochenspeisepla
 ### Jubiläums-Overlay „30 Jahre" (nur Kiosk) (Juni 2026)
 - Festliches, animiertes Vollbild-Overlay mit goldener „30" (Asset `public/jubilaeum-30.png`, Weißhintergrund entfernt). Komponente `components/JubilaeumOverlay.js`, eingebunden in `pages/index.js` nur bei `isKioskMode`.
 - Animationen: Entrance (Pop), Schweben, Glow-Puls, dezenter Glanz-Sweep (blendet in Ruhephasen aus), Funkel-Partikel, rotierende Lichtstrahlen. Texte „RAINER WESTERMANN KANTINE / 30 JAHRE / Herzlich willkommen zur Jubiläumsfeier".
-- Erscheint NICHT auf der öffentlichen Seite oder im Admin. Noch nicht datumsbegrenzt (zeigt dauerhaft im Kiosk, bis entfernt).
+- Erscheint NICHT auf der öffentlichen Seite oder im Admin. Hochkant-optimiert (vw-basiert, zentriert). Datumsbegrenzt: nur am 13.11.2026 (lokale Zeit via `isJubilaeumTag()` in `pages/index.js`), ab 14.11. läuft automatisch wieder der normale Kiosk.
 
 ### Teilzeit-Erfassung: Tage ankreuzen, Monatsdeckel & Blanko-Zettel (Juni 2026)
 - **Tage manuell ankreuzen** (`manualDays` pro Mitarbeiter): Öffnungstage des Monats als antippbare Chips; nur gewählte Tage kommen auf den Zettel. Gespeichert in `employee.presence['YYYY-MM']` (Mixed), Teil-Update über `POST /api/employees` mit `presenceMonth`/`presenceDays`.

@@ -99,9 +99,9 @@ export const JubilaeumOverlay = () => {
           color: #e9d9a8;
           letter-spacing: 0.42em;
           text-transform: uppercase;
-          font-size: clamp(0.7rem, 1.6vw, 1.05rem);
+          font-size: clamp(0.72rem, 2.4vw, 1.2rem);
           font-weight: 600;
-          margin-bottom: 1.2rem;
+          margin-bottom: clamp(1rem, 3vh, 2.2rem);
           opacity: 0;
           animation: jubiUp 1s ease 0.5s both;
         }
@@ -112,8 +112,8 @@ export const JubilaeumOverlay = () => {
         }
         .jubi-thirty {
           display: block;
-          width: clamp(240px, 46vw, 640px);
-          max-height: 58vh;
+          width: clamp(260px, 72vw, 820px);
+          max-height: 52vh;
           object-fit: contain;
           filter: drop-shadow(0 10px 40px rgba(255,190,70,0.45));
           animation: jubiFloat 5.5s ease-in-out infinite, jubiGlow 3.2s ease-in-out infinite;
@@ -137,11 +137,11 @@ export const JubilaeumOverlay = () => {
           pointer-events: none;
         }
         .jubi-headline {
-          margin-top: 1.4rem;
+          margin-top: clamp(1rem, 3vh, 2rem);
           font-family: Georgia, 'Times New Roman', serif;
           font-weight: 700;
           letter-spacing: 0.14em;
-          font-size: clamp(1.6rem, 4.6vw, 3.4rem);
+          font-size: clamp(1.8rem, 7vw, 4.2rem);
           background: linear-gradient(180deg, #fff3cf 0%, #f0c968 45%, #d79a2b 100%);
           -webkit-background-clip: text;
           background-clip: text;
@@ -151,9 +151,9 @@ export const JubilaeumOverlay = () => {
           animation: jubiUp 1s ease 0.8s both;
         }
         .jubi-sub {
-          margin-top: 0.5rem;
+          margin-top: 0.6rem;
           color: #d8c7a0;
-          font-size: clamp(0.9rem, 2vw, 1.45rem);
+          font-size: clamp(0.95rem, 3vw, 1.6rem);
           font-weight: 400;
           letter-spacing: 0.04em;
           opacity: 0;

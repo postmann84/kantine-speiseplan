@@ -5,6 +5,12 @@ import { formatDate, isSameDay, formatFullDate } from '../lib/dateUtils';
 import { QRCodeSVG } from 'qrcode.react';
 import PrintMenu from '../components/PrintMenu';
 import { JubilaeumOverlay } from '../components/JubilaeumOverlay';
+
+// Jubiläums-Overlay nur am 13.11.2026 (lokale Zeit des Monitors) anzeigen
+const isJubilaeumTag = () => {
+  const n = new Date();
+  return n.getFullYear() === 2026 && n.getMonth() === 10 && n.getDate() === 13;
+};
 import { ALLERGENS, ADDITIVES, formatCodesInline } from '../lib/allergenTaxonomy';
 
 // Hilfsfunktion für saisonales Logo
@@ -622,7 +628,7 @@ export default function Home() {
   // Normaler Return für nicht-Urlaubszeit
   return (
     <>
-      {isKioskMode && <JubilaeumOverlay />}
+      {isKioskMode && isJubilaeumTag() && <JubilaeumOverlay />}
       {isKioskMode && (
         <style jsx>{`
           .kiosk-mode {
