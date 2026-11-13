@@ -4,6 +4,7 @@ import { getHolidaysForWeek } from '../lib/holidays';
 import { formatDate, isSameDay, formatFullDate } from '../lib/dateUtils';
 import { QRCodeSVG } from 'qrcode.react';
 import PrintMenu from '../components/PrintMenu';
+import { JubilaeumOverlay } from '../components/JubilaeumOverlay';
 import { ALLERGENS, ADDITIVES, formatCodesInline } from '../lib/allergenTaxonomy';
 
 // Hilfsfunktion für saisonales Logo
@@ -621,6 +622,7 @@ export default function Home() {
   // Normaler Return für nicht-Urlaubszeit
   return (
     <>
+      {isKioskMode && <JubilaeumOverlay />}
       {isKioskMode && (
         <style jsx>{`
           .kiosk-mode {
