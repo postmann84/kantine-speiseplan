@@ -48,6 +48,14 @@ export default function Home() {
   
   // Kiosk-Modus für Monitor-Anzeige
   const isKioskMode = router.query.kiosk === 'true';
+
+  // Minütliche Neubewertung, damit das Jubiläums-Overlay zum Tageswechsel automatisch umschaltet
+  const [, setDateTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setDateTick((t) => t + 1), 60000);
+    return () => clearInterval(id);
+  }, []);
+  const showJubilaeum = isKioskMode && isJubilaeumTag();
   
   // Debug-Log für Kiosk-Modus
   useEffect(() => {
@@ -391,8 +399,8 @@ export default function Home() {
     }, 30000); // Alle 30 Sekunden
   };
 
-  if (loading) return <div>Lade Speiseplan...</div>;
-  if (error) return <div className="text-red-600">{error}</div>;
+  if (loading) return <>{showJubilaeum && <JubilaeumOverlay />}<div>Lade Speiseplan...</div></>;
+  if (error) return <>{showJubilaeum && <JubilaeumOverlay />}<div className="text-red-600">{error}</div></>;
   if (!menu) return <div>Noch kein Speiseplan verfügbar.</div>;
 
   // Wenn Urlaub aktiv ist, zeigen wir nur die Urlaubsmeldung
@@ -628,7 +636,7 @@ export default function Home() {
   // Normaler Return für nicht-Urlaubszeit
   return (
     <>
-      {isKioskMode && isJubilaeumTag() && <JubilaeumOverlay />}
+      {showJubilaeum && <JubilaeumOverlay />}
       {isKioskMode && (
         <style jsx>{`
           .kiosk-mode {

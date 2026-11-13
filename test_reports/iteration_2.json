@@ -1,0 +1,32 @@
+{
+  "summary": "Frontend-only test of the 30-Jahre Jubiläum kiosk overlay bugfix (data-URI image). On http://localhost:3000 (browser date Fri 13.11.2026) all 4 requested checks PASS in portrait 1080x1920 and landscape 1920x1080: overlay visible, .jubi-thirty img naturalWidth=620/naturalHeight=423, complete=true, src starts with data:image/png, alt='' (no placeholder); texts 'RAINER WESTERMANN KANTINE', '30 JAHRE', 'Herzlich willkommen zur Jubiläumsfeier' present; shimmer mask-image uses the data URI; overlay absent on '/' and '/?kiosk=false'; zero console errors and zero 4xx/failed requests. The external preview URL is broken by infra: /api/menu returns 'content-encoding: gzip' with an uncompressed JSON body, so the browser fails with ERR_CONTENT_DECODING_FAILED and the page shows 'Fehler beim Laden des Speiseplans', so no overlay renders there. One visual bug found: a ghost white '30' sweeps across the screen next to the real one (shimmer animation).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "JubilaeumOverlay .jubi-shimmer", "issue": "The shimmer is animated with transform: translateX (keyframes jubiSweep) on the element that also carries mask-image. The mask moves with the element, so a semi-transparent white '30' silhouette slides across the screen beside and away from the gold 30 (visible at the right edge in landscape, x≈1700-1920). Fix: keep the masked element still and animate the gradient instead (background-size:250% + animate background-position), or put the moving gradient in a child element inside a static masked wrapper.", "selector": ".jubi-shimmer", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Kiosk page via external preview URL", "issue": "Infra or proxy problem, not app code: the preview proxy sends 'content-encoding: gzip' with an already-decoded body for /api/menu, causing ERR_CONTENT_DECODING_FAILED. The page then returns early with the error div, so the overlay never renders. Possible workaround: compress:false in next.config.js.", "affected_selectors": ["[data-testid='jubilaeum-overlay']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix shimmer ghost: do not translate the masked .jubi-shimmer element; animate background-position instead.",
+    "Robustness: in pages/index.js the overlay is rendered only in the main return, after `if (loading)` and `if (error)` early returns (lines ~394-395). If /api/menu fails or is slow on the real monitor, the Jubiläum overlay will not show. Render the overlay independently of menu loading and error state (e.g., before the early returns or in a wrapper).",
+    "Optional: set compress:false in next.config.js (or fix the proxy) so the preview URL works; currently /api/menu fails there with ERR_CONTENT_DECODING_FAILED."
+  ],
+  "critical_code_review_comments": [
+    "The overlay depends on the menu API succeeding because of the early returns for loading and error; this is a single point of failure for the anniversary display.",
+    "isJubilaeumTag() runs during render and depends on the client's date and time zone; the date is checked only at render time, so a kiosk left running from the 12th won't show the overlay on the 13th without a reload or another state change (and vice versa on the 14th). Consider a timer or interval re-check.",
+    "gold30data.js inlines the PNG as base64 (~tens of KB) into the JS bundle; fine for a one-off, but remove it after the event.",
+    "pages/index.js is >1000 lines; consider extracting the seasonal animations."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% of requested checks on localhost; 0% via external preview URL (infra issue)"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Next.js prod build on :3000 (next start, no hot reload; rebuild needed after changes). Use http://localhost:3000; preview URL /api/menu breaks with a content-encoding mismatch. The test browser runs in UTC, so menu dates (weekStart stored as 2026-11-08T23:00Z) show one day early (Montag 08.11 / Freitag 12.11 'Heute'). This is a TZ artifact of the test env; Europe/Berlin clients show correct dates.",
+  "rca of the issue": "Original bug (broken image or alt text) is fixed: the img now uses a data URI and loads with naturalWidth 620. Remaining ghost-30 artifact: .jubi-shimmer has mask-image plus an animated transform; CSS masks are positioned in the element's own box, so translating the element also moves the mask, and a white masked '30' sweeps across the screen."
+}

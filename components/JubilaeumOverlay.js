@@ -138,11 +138,13 @@ export const JubilaeumOverlay = () => {
           background: linear-gradient(
             110deg,
             rgba(255,255,255,0) 42%,
-            rgba(255,248,220,0.38) 50%,
+            rgba(255,248,220,0.42) 50%,
             rgba(255,255,255,0.0) 58%
           );
+          background-size: 260% 100%;
+          background-repeat: no-repeat;
+          background-position: -40% 0;
           mix-blend-mode: screen;
-          transform: translateX(-60%);
           opacity: 0;
           animation: jubiSweep 4.8s ease-in-out 1.6s infinite both;
           pointer-events: none;
@@ -196,11 +198,11 @@ export const JubilaeumOverlay = () => {
           50% { filter: drop-shadow(0 14px 54px rgba(255,210,90,0.72)); }
         }
         @keyframes jubiSweep {
-          0% { transform: translateX(-60%); opacity: 0; }
-          8% { opacity: 1; }
+          0% { background-position: -40% 0; opacity: 0; }
+          10% { opacity: 1; }
           45% { opacity: 1; }
-          55% { transform: translateX(130%); opacity: 0; }
-          100% { transform: translateX(130%); opacity: 0; }
+          55% { background-position: 150% 0; opacity: 0; }
+          100% { background-position: 150% 0; opacity: 0; }
         }
         @keyframes jubiSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
         @keyframes jubiUp {

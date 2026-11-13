@@ -21,7 +21,7 @@ Next.js-Monolith-Anwendung für die Verwaltung und Anzeige eines Wochenspeisepla
 ## Implementierte Features
 
 ### Jubiläums-Overlay „30 Jahre" (nur Kiosk) (Juni 2026)
-- Festliches, animiertes Vollbild-Overlay mit goldener „30" (Asset `public/jubilaeum-30.png`, Weißhintergrund entfernt). Komponente `components/JubilaeumOverlay.js`, eingebunden in `pages/index.js` nur bei `isKioskMode`.
+- Festliches, animiertes Vollbild-Overlay mit goldener „30" (eingebettet als Data-URI in `components/gold30data.js` – behebt Bild-Ladefehler über den externen Monitor; Weißhintergrund entfernt). Komponente `components/JubilaeumOverlay.js`, eingebunden in `pages/index.js` nur bei `isKioskMode` (auch in Lade-/Fehlerzustand, damit es zuverlässig erscheint).
 - Animationen: Entrance (Pop), Schweben, Glow-Puls, dezenter Glanz-Sweep (blendet in Ruhephasen aus), Funkel-Partikel, rotierende Lichtstrahlen. Texte „RAINER WESTERMANN KANTINE / 30 JAHRE / Herzlich willkommen zur Jubiläumsfeier".
 - Erscheint NICHT auf der öffentlichen Seite oder im Admin. Hochkant-optimiert (vw-basiert, zentriert). Datumsbegrenzt: nur am 13.11.2026 (lokale Zeit via `isJubilaeumTag()` in `pages/index.js`), ab 14.11. läuft automatisch wieder der normale Kiosk.
 
