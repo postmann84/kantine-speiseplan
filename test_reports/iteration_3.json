@@ -1,0 +1,33 @@
+{
+  "summary": "Tested the missing-icon bugfix (backend and frontend) on http://localhost:3000. Backend: 11/11 pytest pass. POST /api/analyze-meal without OPENAI_API_KEY always returns 200 with {category, icon, method:'keyword'}. All 7 requested dishes map correctly (Jägerschnitzel 🐷, Seelachsfilet 🐟, Spaghetti 🍝, Bauerneintopf 🥣, Hähnchengulasch 🐔, Zucchini/Käse 🥗, Rinderroulade 🐄). Unknown dish returns 🍽️, empty name returns 400, no cookie returns 401. Frontend: on '/' (1920x1080) and '/?kiosk=true' (1080x1920), all 10 dishes of the published plan have a valid, non-empty icon span, with 0 console errors. NOTE: the published plan is now KW49/2026 (Mo 29.11 to Fr 03.12, 5 days with 2 dishes each), NOT KW46 as the briefing said. The test browser date was 28.11.2026, so the Jubiläum overlay was not shown, which is expected. DB icon fields are null; the render fallback covers them. Remaining problems are classification-quality issues in the keyword list, not missing icons.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "lib/mealIcon.js (used by /api/analyze-meal and render fallback)", "issue": "Wrong category: 'Schweinegeschnetzeltes Stroganoff ...' shows 🐄 BEEF, because 'stroganoff' in BEEF is checked before 'schwein' in PORK. Explicit meat words (schwein, rind, hähnchen) should take priority over dish-style words (stroganoff, roulade, bolognese, gulasch)."},
+      {"endpoint": "lib/mealIcon.js", "issue": "Real published dishes fall back to the generic 🍽️ although they could be categorized: 'Hackbällchen mit Waldpilzsoße...' (no 'hack' keyword), 'Bratkartoffeln mit Spiegelei...' ('eier' does not match 'spiegelei'; could add 'spiegelei', 'bratkartoffel', 'rührei'), 'Pfannkuchen-Top mit süßem Schmand Kirschen...' (could add 'pfannkuchen', 'kaiserschmarrn', 'waffel', 'schmand' as VEGETARIAN)."},
+      {"endpoint": "lib/mealIcon.js", "issue": "'Pichelsteiner Gemüsetopf mit Mettbällchen' shows 🐷. It is arguably SOUP/stew: 'topf' and 'pichelsteiner' are not in the SOUP list. Low priority."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_analyze_meal_icon.py", "/app/test_reports/pytest/pytest_results_iter3.xml"],
+  "action_items": [
+    "Reorder or prioritize keywords in lib/mealIcon.js so explicit meat words win over dish-style words. Fixes 'Schweinegeschnetzeltes Stroganoff' being shown as 🐄.",
+    "Extend keywords: 'hack' (PORK or BEEF), 'spiegelei', 'rührei', 'bratkartoffel', 'pfannkuchen', 'kaiserschmarrn' (VEGETARIAN), 'topf', 'pichelsteiner' (SOUP), so fewer dishes get the generic 🍽️."
+  ],
+  "critical_code_review_comments": [
+    "Saved dishes still have icon:null in the DB. Display depends entirely on the render fallback in pages/index.js:615 and admin.js. This works, but icons are only persisted on the next admin save. Fine as-is.",
+    "Plain substring matching is fragile for short keywords (e.g. 'mett', 'eier', 'leber', 'bauch', 'rind'). Consider word-start matching for those.",
+    "analyze-meal still uses the gpt-3.5-turbo model, which is outdated, if a key is ever added. The fallback handles errors correctly."
+  ],
+  "updated_files": ["/app/backend/tests/test_analyze_meal_icon.py"],
+  "success_rate": {"backend": "100% (11/11)", "frontend": "100% (all 10 dishes have icons on / and kiosk, 0 console errors)"},
+  "seed_data_creation": "None. Only a login session was created; no DB writes.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Next.js prod server (next start) on :3000; use http://localhost:3000. The published plan is KW49/2026 (5 days, 2 dishes each). Icon spans can be selected with 'span.text-xl.mr-2'. Regression test: backend/tests/test_analyze_meal_icon.py (env TEST_BASE_URL, default localhost:3000).",
+  "rca of the issue": "Confirmed fixed. Before: the missing OPENAI_API_KEY made analyze-meal return 500, so icons were never set and the render showed meal.icon (empty). Now analyze-meal returns the keyword fallback, and the render uses meal.icon || getMealIcon(meal.name)."
+}

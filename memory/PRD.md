@@ -108,3 +108,9 @@ WeekMenu: {
 ## Backlog
 - **P1**: Refactoring `pages/index.js` und `pages/admin.js` (beide >1100 Zeilen) – Komponenten extrahieren
 - **P2**: Lokale Preview-URL reparieren (Emergent-Plattform-Routing-Problem)
+
+### Icon-Fix: Gerichte-Icons zuverlässig (Juni 2026)
+- Ursache: `OPENAI_API_KEY` fehlte → `/api/analyze-meal` warf 500 → es wurde nie ein Icon gesetzt; gespeicherte Gerichte haben leeres `icon`-Feld.
+- Fix: `lib/mealIcon.js` (deutsche Stichwort-Erkennung, 2-stufig: explizite Fleischwörter vor Stilwörtern). `/api/analyze-meal` nutzt OpenAI nur wenn Key gesetzt, sonst Fallback; gibt IMMER 200+Icon zurück (kein Crash). Render-Fallback `meal.icon || getMealIcon(meal.name)` in `pages/index.js`, `pages/admin.js`, `components/PrintMenu.js`. Admin-Speichern befüllt leere Icons (Backfill).
+- Verifiziert (testing_agent iteration_3): Backend 11/11, alle Gerichte auf `/` und `/?kiosk=true` haben Icons, 0 Konsolenfehler. Regressionstest: `backend/tests/test_analyze_meal_icon.py`.
+- OpenAI optional: ohne Key läuft alles über die Stichwort-Erkennung.
