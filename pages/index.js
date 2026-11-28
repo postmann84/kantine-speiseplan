@@ -5,6 +5,7 @@ import { formatDate, isSameDay, formatFullDate } from '../lib/dateUtils';
 import { QRCodeSVG } from 'qrcode.react';
 import PrintMenu from '../components/PrintMenu';
 import { JubilaeumOverlay } from '../components/JubilaeumOverlay';
+import { getMealIcon } from '../lib/mealIcon';
 
 // Jubiläums-Overlay nur am 13.11.2026 (lokale Zeit des Monitors) anzeigen
 const isJubilaeumTag = () => {
@@ -611,7 +612,7 @@ export default function Home() {
                             )}
                           </div>
                           <div className="flex items-center">
-                            <span className="text-xl mr-2">{meal.icon}</span>
+                            <span className="text-xl mr-2">{meal.icon || getMealIcon(meal.name)}</span>
                             <span className="text-gray-700 font-semibold">
                               {meal.price.toFixed(2)} €
                             </span>

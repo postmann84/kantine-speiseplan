@@ -1,5 +1,6 @@
 import { formatDate } from '../lib/dateUtils';
 import { formatCodesInline } from '../lib/allergenTaxonomy';
+import { getMealIcon } from '../lib/mealIcon';
 
 export default function PrintMenu({ menuData }) {
   // Funktion zum Berechnen des Datums für jeden Tag
@@ -115,7 +116,7 @@ export default function PrintMenu({ menuData }) {
                           )}
                         </span>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '4pt' }}>
-                          {meal.icon && <span style={{ fontSize: '12pt' }}>{meal.icon}</span>}
+                          {(meal.icon || (meal.name && meal.name.trim())) && <span style={{ fontSize: '12pt' }}>{meal.icon || getMealIcon(meal.name)}</span>}
                           <span style={{ minWidth: '45pt', textAlign: 'right' }}>
                             {meal.price.toFixed(2)} €
                           </span>

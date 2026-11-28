@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
+import { getMealIcon } from '../lib/mealIcon';
 import { Save, Loader, AlertCircle, Printer, Lightbulb, Users, Clock, Download, Trash2, Plus, X, LogOut } from 'lucide-react';
 import { getHolidaysForWeek } from '../lib/holidays';
 import { formatDate, getWeekNumber, getWeekDates } from '../lib/dateUtils';
@@ -616,7 +617,12 @@ export default function Admin() {
       weekStart: weekDates.start,
       weekEnd: weekDates.end,
       isPublished,
-      days: updatedWeekMenu,
+      days: updatedWeekMenu.map((day) => ({
+        ...day,
+        meals: (day.meals || []).map((m) => (
+          m && m.name && m.name.trim() && !m.icon ? { ...m, icon: getMealIcon(m.name) } : m
+        ))
+      })),
       contactInfo,
       vacation: vacationData
     };
@@ -726,7 +732,7 @@ export default function Admin() {
         const newMenu = [...prevMenu];
         newMenu[dayIndex].meals[mealIndex] = {
           ...newMenu[dayIndex].meals[mealIndex],
-          icon: icon,
+          icon: icon || getMealIcon(value),
           allergenCodes: allergenResult.allergens,
           additiveCodes: allergenResult.additives
         };
@@ -738,18 +744,24 @@ export default function Admin() {
       // Fallback: Wenigstens das Icon setzen
       try {
         const icon = await analyzeMeal(value);
-        if (icon) {
-          setWeekMenu(prevMenu => {
-            const newMenu = [...prevMenu];
-            newMenu[dayIndex].meals[mealIndex] = {
-              ...newMenu[dayIndex].meals[mealIndex],
-              icon: icon
-            };
-            return newMenu;
-          });
-        }
+        setWeekMenu(prevMenu => {
+          const newMenu = [...prevMenu];
+          newMenu[dayIndex].meals[mealIndex] = {
+            ...newMenu[dayIndex].meals[mealIndex],
+            icon: icon || getMealIcon(value)
+          };
+          return newMenu;
+        });
       } catch (iconError) {
-        console.error('Auch Icon-Analyse fehlgeschlagen:', iconError);
+        console.error('Auch Icon-Analyse fehlgeschlagen, nutze Schlüsselwort-Fallback:', iconError);
+        setWeekMenu(prevMenu => {
+          const newMenu = [...prevMenu];
+          newMenu[dayIndex].meals[mealIndex] = {
+            ...newMenu[dayIndex].meals[mealIndex],
+            icon: getMealIcon(value)
+          };
+          return newMenu;
+        });
       }
     } finally {
       setAnalyzingMeal(false);
@@ -1225,7 +1237,7 @@ export default function Admin() {
                             </div>
                             {/* Zeile 2 Mobile / Rechts Desktop: Icon + Preis + Aktionsessen + Löschen */}
                             <div className="flex items-center gap-2 ml-10 sm:ml-0 flex-shrink-0 flex-wrap">
-                              {meal.icon && <span className="text-xl sm:text-2xl">{meal.icon}</span>}
+                              {(meal.icon || (meal.name && meal.name.trim())) && <span className="text-xl sm:text-2xl">{meal.icon || getMealIcon(meal.name)}</span>}
                               <input
                                 type="number"
                                 value={meal.price}
@@ -1967,7 +1979,7 @@ export default function Admin() {
                               )}
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '4pt' }}>
-                              {meal.icon && <span style={{ fontSize: '12pt' }}>{meal.icon}</span>}
+                              {(meal.icon || (meal.name && meal.name.trim())) && <span style={{ fontSize: '12pt' }}>{meal.icon || getMealIcon(meal.name)}</span>}
                               <span className="print-meal-price">{meal.price.toFixed(2)} €</span>
                             </div>
                           </div>
