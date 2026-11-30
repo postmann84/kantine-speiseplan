@@ -1,0 +1,30 @@
+{
+  "summary": "Frontend E2E test of the per-employee manual time mode (Zeiterfassung Manuell) in the 'Personal & Stundenzettel' modal on http://localhost:3000. All 10 requested checks pass: login, modal, creating a manual employee (sky 'Zeiten manuell' badge, Monats-Limit disabled, Anwesenheitstage checkbox hidden), per-day editor (20 rows for Nov 2026), the 5:00 h duration, the header '(1 Tag · 5,00 h)', persistence after a page reload, the download button staying disabled until a day is filled, and the PDF showing 'Zeiterfassung: Manuell erfasste Zeiten' with 08:00 / 13:30 / 30 min / 5:00 h. The yearly ZIP holds only the November PDF with the manual times. The auto-mode regression check also passes: presence picker, 3 days ticked, and the PDF shows 'Schicht: Frühschicht (07:00–11:00)' with calculated times. The edit form loads timeMode=manual correctly. Test employees were deleted through the UI.",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "POST /api/employees (manualTimesMonth)", "issue": "The manualTimesMonth key goes straight into a $set path with no format check (YYYY-MM is not enforced). manualTimesData is stored without checking it (HH:MM format, end > start, breakMin is a number)."}
+  ]},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Manual time editor", "issues": ["If Ende is before Beginn, the row shows '–' with no warning. buildManualSchedule still puts that day in the PDF as 0:00 h and counts it in 'Arbeitstage im Monat'.", "Time inputs follow the browser locale (AM/PM in the en-US headless browser). This is fine for German browsers."]}
+    ]
+  },
+  "test_report_links": ["/app/test_reports/dl/Stundenzettel_TEST_Manu_Tester_2026-11.pdf", "/app/test_reports/dl/AUTO_Stundenzettel_TEST_Auto_Tester_2026-11.pdf"],
+  "action_items": [
+    "Optional: debounce setManualTime (it currently POSTs the whole month on every change, and out-of-order responses can't corrupt the DB order only if the last request finishes last)",
+    "Optional: check that end > start in the UI and leave invalid days out of the PDF",
+    "Optional: check the manualTimesMonth format (/^\\d{4}-\\d{2}$/) in /api/employees"
+  ],
+  "critical_code_review_comments": [
+    "admin.js setManualTime sends a full-month POST on every keystroke with no debounce. Rapid edits can race, so the last write is not guaranteed to win.",
+    "The fetch in setManualTime/togglePresence ignores res.ok, so a failed save (e.g. an expired session) does nothing visible and the UI shows data that was never saved.",
+    "admin.js is 2147 lines long and should be split (the personnel modal into its own component)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend only)", "frontend": "100%"},
+  "seed_data_creation": "Created TEST_Manu Tester (manual) and TEST_Auto Tester (auto, manualDays). Both were deleted through the UI. Anja, Anna and Nadine were not changed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Use localhost:3000. Nov 2026 has 20 opening days. jsPDF output is uncompressed, so you can grep the PDF text with grep -a '([^)]*) Tj'. Umlauts and dashes are encoded, so check them with cat -v."
+}

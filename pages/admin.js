@@ -1759,7 +1759,7 @@ export default function Admin() {
                         const weekdayShort = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
                         const isManual = emp.timeMode === 'manual';
                         const monthManual = (emp.manualTimes && emp.manualTimes[mKey]) || {};
-                        const manualFilledDays = Object.values(monthManual).filter((v) => v && v.start && v.end).length;
+                        const manualFilledDays = Object.values(monthManual).filter((v) => manualDurationMin(v) > 0).length;
                         const manualTotalMin = Object.values(monthManual).reduce((a, v) => a + manualDurationMin(v), 0);
                         const openDaysCount = (tsData?.workingDays || []).length;
                         const canDownloadMonth = isManual ? manualFilledDays > 0 : tsCalc.numDays > 0;
@@ -1862,7 +1862,7 @@ export default function Admin() {
                                           />
                                           <span className="text-gray-400">min</span>
                                         </label>
-                                        <span className="text-gray-500 ml-auto">{dur > 0 ? `${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')} h` : '–'}</span>
+                                        <span className={`ml-auto ${entry.start && entry.end && dur === 0 ? 'text-red-500' : 'text-gray-500'}`}>{dur > 0 ? `${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')} h` : (entry.start && entry.end ? 'Ende vor Beginn' : '–')}</span>
                                       </div>
                                     );
                                   })}

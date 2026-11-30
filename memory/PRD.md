@@ -11,6 +11,16 @@ Next.js-Monolith-Anwendung für die Verwaltung und Anzeige eines Wochenspeisepla
 - **KI**: OpenAI GPT (Allergen-/Icon-Analyse)
 - **Deployment**: Vercel (Produktion)
 
+## Changelog
+### Manuelle Zeiterfassung für Stundenzettel (November 2026)
+- **Neuer Modus pro Mitarbeiter** (`employee.timeMode`: `auto` | `manual`): Umschalter „Zeiterfassung" im Mitarbeiter-Formular (`employee-timemode-select`). `auto` = bisheriger Randomizer; `manual` = Beginn/Ende/Pause pro Tag manuell eintragen.
+- **Datenmodell**: `models/employee.js` → `timeMode` (String, Default `auto`) + `manualTimes` (Mixed): `{ 'YYYY-MM': { 'YYYY-MM-DD': { start, end, breakMin } } }`.
+- **API**: `POST /api/employees` nimmt `timeMode` beim Voll-Save und speichert Monats-Zeiten per Teil-Update `manualTimesMonth`/`manualTimesData`.
+- **UI** (`admin.js`): Im manuellen Modus wird im Stundenzettel-Abschnitt pro Öffnungstag ein Editor (`manual-time-picker`, Felder `manual-start/end/break-input`) mit Live-Tagesdauer gezeigt; Kopfzeile zeigt gefüllte Tage + Gesamtstunden. Monats-Limit + „Tage ankreuzen" sind im manuellen Modus ausgeblendet/deaktiviert. Badge „Zeiten manuell". Ungültige Tage (Ende ≤ Beginn) erscheinen rot und zählen nicht.
+- **PDF/ZIP** (`lib/timesheetPdf.js`): `buildManualSchedule()`; `buildMonthDoc`/`downloadMonthPdf`/`downloadYearZip` nutzen bei `timeMode==='manual'` die manuell erfassten Zeiten (exakte Werte, Kopf „Zeiterfassung: Manuell erfasste Zeiten" statt Schichtfenster). Ungültige/0-Std-Tage werden gefiltert.
+- **Getestet** (iteration_4.json, Frontend 100%): Anlegen eines manuellen Mitarbeiters, Editor mit 20 Tagen (Nov 2026), 08:00–13:30/30 min → 5:00 h, Persistenz nach Reload, PDF enthält manuelle Zeiten, Auto-Modus unverändert (Regression grün).
+
+
 ## Kernfunktionen
 1. **Öffentlicher Speiseplan** (`/`) – Wochenmenü mit Allergenen, Icons, Preisen
 2. **Admin-Bereich** (`/admin`) – Menüverwaltung mit KW-Auswahl, Veröffentlichung, Druckfunktion
