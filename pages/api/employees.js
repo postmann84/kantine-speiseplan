@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   // POST: Mitarbeiter anlegen/aktualisieren ODER Anwesenheitstage eines Monats setzen
   if (req.method === 'POST') {
     try {
-      const { _id, firstName, lastName, personnelNumber, note, isActive, shift, maxMonthlyHours, manualDays } = req.body;
+      const { _id, firstName, lastName, personnelNumber, note, isActive, shift, maxMonthlyHours, manualDays, timeMode } = req.body;
 
       // Teil-Update: nur Anwesenheitstage eines Monats
       if (_id && req.body.presenceMonth) {
@@ -27,6 +27,18 @@ export default async function handler(req, res) {
         const emp = await Employee.findByIdAndUpdate(
           _id,
           { $set: { [key]: Array.isArray(req.body.presenceDays) ? req.body.presenceDays : [] } },
+          { new: true }
+        );
+        return res.status(200).json({ success: true, employee: emp });
+      }
+
+      // Teil-Update: nur manuell erfasste Zeiten eines Monats
+      if (_id && req.body.manualTimesMonth) {
+        const key = `manualTimes.${req.body.manualTimesMonth}`;
+        const data = (req.body.manualTimesData && typeof req.body.manualTimesData === 'object') ? req.body.manualTimesData : {};
+        const emp = await Employee.findByIdAndUpdate(
+          _id,
+          { $set: { [key]: data } },
           { new: true }
         );
         return res.status(200).json({ success: true, employee: emp });
@@ -43,6 +55,7 @@ export default async function handler(req, res) {
         note: note || '',
         shift: ['frueh', 'spaet', 'ganztags'].includes(shift) ? shift : 'ganztags',
         maxMonthlyHours: Number(maxMonthlyHours) || 0,
+        timeMode: timeMode === 'manual' ? 'manual' : 'auto',
         manualDays: !!manualDays,
         isActive: isActive !== undefined ? isActive : true
       };

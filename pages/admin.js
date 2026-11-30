@@ -114,7 +114,7 @@ export default function Admin() {
     spaetStart: '11:00', spaetEnd: '14:00',
     ganztagsStart: '07:00', ganztagsEnd: '13:30'
   });
-  const [empForm, setEmpForm] = useState({ _id: null, firstName: '', lastName: '', personnelNumber: '', shift: 'ganztags', maxMonthlyHours: '', manualDays: false });
+  const [empForm, setEmpForm] = useState({ _id: null, firstName: '', lastName: '', personnelNumber: '', shift: 'ganztags', maxMonthlyHours: '', manualDays: false, timeMode: 'auto' });
   const [tsYear, setTsYear] = useState(() => new Date().getFullYear());
   const [tsMonth, setTsMonth] = useState(() => new Date().getMonth() + 1);
   const [tsData, setTsData] = useState(null);
@@ -210,7 +210,7 @@ export default function Admin() {
       });
       const data = await res.json();
       if (data.success) {
-        setEmpForm({ _id: null, firstName: '', lastName: '', personnelNumber: '', shift: 'ganztags', maxMonthlyHours: '', manualDays: false });
+        setEmpForm({ _id: null, firstName: '', lastName: '', personnelNumber: '', shift: 'ganztags', maxMonthlyHours: '', manualDays: false, timeMode: 'auto' });
         fetchEmployees();
       } else {
         alert(data.error || 'Fehler beim Speichern');
@@ -320,9 +320,62 @@ export default function Admin() {
     }
   };
 
+  // Manuell erfasste Zeit (Beginn/Ende/Pause) eines Tages setzen und speichern
+  const setManualTime = async (employee, iso, field, value) => {
+    const key = monthKeyFor(tsYear, tsMonth);
+    const monthData = (employee.manualTimes && employee.manualTimes[key]) || {};
+    const dayData = { ...(monthData[iso] || {}), [field]: value };
+    const nextMonth = { ...monthData, [iso]: dayData };
+    setEmployees((prev) => prev.map((e) => e._id === employee._id
+      ? { ...e, manualTimes: { ...(e.manualTimes || {}), [key]: nextMonth } }
+      : e));
+    try {
+      await fetch('/api/employees', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ _id: employee._id, manualTimesMonth: key, manualTimesData: nextMonth })
+      });
+    } catch (err) {
+      console.error('Fehler beim Speichern der manuellen Zeiten:', err);
+    }
+  };
+
+  // Tages-Dauer (in Minuten) aus manuell erfassten Zeiten berechnen
+  const manualDurationMin = (entry) => {
+    if (!entry || !entry.start || !entry.end) return 0;
+    const [sh, sm] = entry.start.split(':').map(Number);
+    const [eh, em] = entry.end.split(':').map(Number);
+    const dur = (eh * 60 + em) - (sh * 60 + sm) - (Number(entry.breakMin) || 0);
+    return Math.max(0, dur);
+  };
+
   // Stundenzettel für einen Mitarbeiter als professionelles PDF herunterladen (aktueller Monat)
   const generateTimesheet = async (employee) => {
     const openDays = tsData?.workingDays || [];
+    const { downloadMonthPdf, loadLogoDataUrl } = await import('../lib/timesheetPdf');
+    const logo = pdfLogo || await loadLogoDataUrl();
+    if (logo && !pdfLogo) setPdfLogo(logo);
+
+    if (employee.timeMode === 'manual') {
+      const key = monthKeyFor(tsYear, tsMonth);
+      const manualTimes = (employee.manualTimes && employee.manualTimes[key]) || {};
+      const hasAny = Object.values(manualTimes).some((v) => v && v.start && v.end);
+      if (!hasAny) {
+        alert('Bitte zuerst die Arbeitszeiten für diesen Monat manuell eintragen (Beginn und Ende).');
+        return;
+      }
+      downloadMonthPdf({
+        employee,
+        year: tsYear,
+        month: tsMonth,
+        workingDays: openDays,
+        settings: payrollSettings,
+        logo,
+        manualTimes
+      });
+      return;
+    }
+
     const days = effectiveDaysFor(employee, tsYear, tsMonth, openDays);
     if (days.length === 0) {
       alert(employee.manualDays
@@ -330,9 +383,6 @@ export default function Admin() {
         : 'Für diesen Monat wurden keine Öffnungstage in der Speiseplan-Historie gefunden.');
       return;
     }
-    const { downloadMonthPdf, loadLogoDataUrl } = await import('../lib/timesheetPdf');
-    const logo = pdfLogo || await loadLogoDataUrl();
-    if (logo && !pdfLogo) setPdfLogo(logo);
     downloadMonthPdf({
       employee,
       year: tsYear,
@@ -1414,14 +1464,17 @@ export default function Admin() {
                           {emp.maxMonthlyHours > 0 && (
                             <span className="ml-1 inline-block text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">max {emp.maxMonthlyHours} h/Mon.</span>
                           )}
-                          {emp.manualDays && (
+                          {emp.timeMode === 'manual' && (
+                            <span className="ml-1 inline-block text-xs px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">Zeiten manuell</span>
+                          )}
+                          {emp.manualDays && emp.timeMode !== 'manual' && (
                             <span className="ml-1 inline-block text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Tage manuell</span>
                           )}
                         </div>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => setEmpForm({ _id: emp._id, firstName: emp.firstName, lastName: emp.lastName || '', personnelNumber: emp.personnelNumber || '', shift: emp.shift || 'ganztags', maxMonthlyHours: emp.maxMonthlyHours || '', manualDays: !!emp.manualDays })}
+                            onClick={() => setEmpForm({ _id: emp._id, firstName: emp.firstName, lastName: emp.lastName || '', personnelNumber: emp.personnelNumber || '', shift: emp.shift || 'ganztags', maxMonthlyHours: emp.maxMonthlyHours || '', manualDays: !!emp.manualDays, timeMode: emp.timeMode === 'manual' ? 'manual' : 'auto' })}
                             className="text-xs px-2 py-1 text-indigo-600 border border-indigo-200 rounded hover:bg-indigo-50"
                             data-testid="edit-employee-btn"
                           >
@@ -1479,27 +1532,48 @@ export default function Admin() {
                     </select>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      placeholder="Monats-Limit Std. (optional, z. B. 10)"
-                      value={empForm.maxMonthlyHours}
-                      onChange={(e) => setEmpForm(prev => ({ ...prev, maxMonthlyHours: e.target.value }))}
-                      className="rounded-md border-gray-300 border shadow-sm text-sm px-3 py-2 focus:border-indigo-500 focus:ring-indigo-500"
-                      data-testid="employee-maxhours-input"
-                    />
-                    <label className="flex items-center gap-2 text-sm text-gray-700 px-1">
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">Zeiterfassung</label>
+                      <select
+                        value={empForm.timeMode}
+                        onChange={(e) => setEmpForm(prev => ({ ...prev, timeMode: e.target.value }))}
+                        className="w-full rounded-md border-gray-300 border shadow-sm text-sm px-3 py-2 focus:border-indigo-500 focus:ring-indigo-500"
+                        data-testid="employee-timemode-select"
+                      >
+                        <option value="auto">Automatisch (Zeiten werden berechnet)</option>
+                        <option value="manual">Manuell (Zeiten pro Tag eintragen)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-500 mb-1">Monats-Limit Std. (optional)</label>
                       <input
-                        type="checkbox"
-                        checked={empForm.manualDays}
-                        onChange={(e) => setEmpForm(prev => ({ ...prev, manualDays: e.target.checked }))}
-                        className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                        data-testid="employee-manualdays-checkbox"
+                        type="number"
+                        min="0"
+                        step="1"
+                        placeholder="z. B. 10"
+                        value={empForm.maxMonthlyHours}
+                        onChange={(e) => setEmpForm(prev => ({ ...prev, maxMonthlyHours: e.target.value }))}
+                        className="w-full rounded-md border-gray-300 border shadow-sm text-sm px-3 py-2 focus:border-indigo-500 focus:ring-indigo-500"
+                        data-testid="employee-maxhours-input"
+                        disabled={empForm.timeMode === 'manual'}
+                        title={empForm.timeMode === 'manual' ? 'Im manuellen Modus nicht relevant' : ''}
                       />
-                      Anwesenheitstage pro Monat manuell ankreuzen
-                    </label>
+                    </div>
                   </div>
+                  {empForm.timeMode !== 'manual' && (
+                    <div className="mt-2">
+                      <label className="flex items-center gap-2 text-sm text-gray-700 px-1">
+                        <input
+                          type="checkbox"
+                          checked={empForm.manualDays}
+                          onChange={(e) => setEmpForm(prev => ({ ...prev, manualDays: e.target.checked }))}
+                          className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                          data-testid="employee-manualdays-checkbox"
+                        />
+                        Anwesenheitstage pro Monat manuell ankreuzen
+                      </label>
+                    </div>
+                  )}
                   <div className="mt-2 flex items-center gap-2">
                     <button
                       type="button"
@@ -1514,7 +1588,7 @@ export default function Admin() {
                     {empForm._id && (
                       <button
                         type="button"
-                        onClick={() => setEmpForm({ _id: null, firstName: '', lastName: '', personnelNumber: '', shift: 'ganztags', maxMonthlyHours: '', manualDays: false })}
+                        onClick={() => setEmpForm({ _id: null, firstName: '', lastName: '', personnelNumber: '', shift: 'ganztags', maxMonthlyHours: '', manualDays: false, timeMode: 'auto' })}
                         className="px-3 py-2 text-sm text-gray-600 border border-gray-200 rounded-md hover:bg-gray-50"
                       >
                         Abbrechen
@@ -1683,18 +1757,30 @@ export default function Admin() {
                         const mKey = `${tsYear}-${String(tsMonth).padStart(2, '0')}`;
                         const ticked = (emp.presence && emp.presence[mKey]) || [];
                         const weekdayShort = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+                        const isManual = emp.timeMode === 'manual';
+                        const monthManual = (emp.manualTimes && emp.manualTimes[mKey]) || {};
+                        const manualFilledDays = Object.values(monthManual).filter((v) => v && v.start && v.end).length;
+                        const manualTotalMin = Object.values(monthManual).reduce((a, v) => a + manualDurationMin(v), 0);
+                        const openDaysCount = (tsData?.workingDays || []).length;
+                        const canDownloadMonth = isManual ? manualFilledDays > 0 : tsCalc.numDays > 0;
                         return (
                         <div key={emp._id} className="border border-gray-200 rounded-lg px-3 py-2">
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                             <span className="text-sm font-medium">
                               {emp.firstName} {emp.lastName}
-                              {emp.manualDays && <span className="ml-2 text-xs text-emerald-600">({ticked.length} Tag{ticked.length === 1 ? '' : 'e'} gewählt)</span>}
+                              <span className={`ml-2 inline-block text-xs px-2 py-0.5 rounded-full ${isManual ? 'bg-sky-100 text-sky-700' : 'bg-gray-100 text-gray-600'}`}>
+                                {isManual ? 'Manuell' : 'Automatisch'}
+                              </span>
+                              {isManual && manualFilledDays > 0 && (
+                                <span className="ml-2 text-xs text-sky-600">({manualFilledDays} Tag{manualFilledDays === 1 ? '' : 'e'} · {(manualTotalMin / 60).toFixed(2).replace('.', ',')} h)</span>
+                              )}
+                              {!isManual && emp.manualDays && <span className="ml-2 text-xs text-emerald-600">({ticked.length} Tag{ticked.length === 1 ? '' : 'e'} gewählt)</span>}
                             </span>
                             <div className="flex items-center gap-2 flex-wrap">
                               <button
                                 type="button"
                                 onClick={() => generateTimesheet(emp)}
-                                disabled={tsCalc.numDays === 0 || !!yearDownloading}
+                                disabled={!canDownloadMonth || !!yearDownloading}
                                 className="flex items-center gap-1 px-3 py-1.5 text-sm bg-green-600 text-white rounded-md hover:bg-green-700 disabled:bg-gray-300"
                                 data-testid="download-timesheet-btn"
                               >
@@ -1727,7 +1813,65 @@ export default function Admin() {
                             </div>
                           </div>
 
-                          {emp.manualDays && (
+                          {/* Manuelle Zeiterfassung: Beginn/Ende/Pause je Tag */}
+                          {isManual && (
+                            <div className="mt-2 pt-2 border-t border-gray-100" data-testid="manual-time-picker">
+                              <p className="text-xs text-gray-500 mb-2">Arbeitszeiten {MONTH_NAMES[tsMonth - 1]} {tsYear} manuell eintragen (leer lassen = nicht gearbeitet):</p>
+                              {openDaysCount === 0 ? (
+                                <p className="text-xs text-gray-400">Keine Öffnungstage in diesem Monat.</p>
+                              ) : (
+                                <div className="space-y-1">
+                                  {tsData.workingDays.map((iso) => {
+                                    const d = new Date(iso + 'T12:00:00');
+                                    const entry = monthManual[iso] || {};
+                                    const dur = manualDurationMin(entry);
+                                    return (
+                                      <div key={iso} className="flex flex-wrap items-center gap-2 text-xs" data-testid="manual-time-row">
+                                        <span className="w-28 text-gray-600">{weekdayShort[d.getDay()]} {String(d.getDate()).padStart(2, '0')}.{String(d.getMonth() + 1).padStart(2, '0')}.{d.getFullYear()}</span>
+                                        <label className="flex items-center gap-1">
+                                          <span className="text-gray-400">Beginn</span>
+                                          <input
+                                            type="time"
+                                            value={entry.start || ''}
+                                            onChange={(e) => setManualTime(emp, iso, 'start', e.target.value)}
+                                            className="rounded border-gray-300 border px-1 py-0.5 text-xs"
+                                            data-testid="manual-start-input"
+                                          />
+                                        </label>
+                                        <label className="flex items-center gap-1">
+                                          <span className="text-gray-400">Ende</span>
+                                          <input
+                                            type="time"
+                                            value={entry.end || ''}
+                                            onChange={(e) => setManualTime(emp, iso, 'end', e.target.value)}
+                                            className="rounded border-gray-300 border px-1 py-0.5 text-xs"
+                                            data-testid="manual-end-input"
+                                          />
+                                        </label>
+                                        <label className="flex items-center gap-1">
+                                          <span className="text-gray-400">Pause</span>
+                                          <input
+                                            type="number"
+                                            min="0"
+                                            step="5"
+                                            value={entry.breakMin ?? ''}
+                                            placeholder="0"
+                                            onChange={(e) => setManualTime(emp, iso, 'breakMin', e.target.value)}
+                                            className="w-14 rounded border-gray-300 border px-1 py-0.5 text-xs"
+                                            data-testid="manual-break-input"
+                                          />
+                                          <span className="text-gray-400">min</span>
+                                        </label>
+                                        <span className="text-gray-500 ml-auto">{dur > 0 ? `${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')} h` : '–'}</span>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {!isManual && emp.manualDays && (
                             <div className="mt-2 pt-2 border-t border-gray-100" data-testid="presence-picker">
                               <p className="text-xs text-gray-500 mb-1">Anwesenheitstage {MONTH_NAMES[tsMonth - 1]} {tsYear} – antippen zum An-/Abwählen:</p>
                               {(tsData?.workingDays || []).length === 0 ? (
